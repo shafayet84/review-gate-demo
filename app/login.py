@@ -1,12 +1,13 @@
-# This is the code with 5 planted security flaws.
-# The scanners should find the flaws and the checks should fail.
+# This is the fixed code.
+# The checks should pass now.
 
 import hashlib
-import pickle
+import json
+import os
 import sqlite3
 
-# Flaw 1: password is written inside the code
-ADMIN_PASSWORD = "admin123"
+# Fix 1: read the password from the system, not from the code
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 
 
 def check_admin(password):
@@ -14,24 +15,23 @@ def check_admin(password):
 
 
 def calculate(text):
-    # Flaw 2: eval runs any text as code
-    return eval(text)
+    # Fix 2: only change text to a number, do not run it
+    return int(text)
 
 
 def find_student(name):
     connection = sqlite3.connect("students.db")
     cursor = connection.cursor()
-    # Flaw 3: SQL is made by joining strings (SQL injection)
-    query = "SELECT name, mark FROM students WHERE name = '" + name + "'"
-    cursor.execute(query)
+    # Fix 3: use ? so the name is not part of the SQL
+    cursor.execute("SELECT name, mark FROM students WHERE name = ?", (name,))
     return cursor.fetchall()
 
 
 def make_hash(text):
-    # Flaw 4: MD5 is a weak hash
-    return hashlib.md5(text.encode()).hexdigest()
+    # Fix 4: SHA-256 is a strong hash
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def load_data(data):
-    # Flaw 5: pickle can run bad code from unknown data
-    return pickle.loads(data)
+    # Fix 5: JSON only reads data, it does not run code
+    return json.loads(data)
