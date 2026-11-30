@@ -1,0 +1,67 @@
+# Review gate workflow
+# It runs on every pull request and on every push to main.
+# Job 1 runs the unit tests (pytest).
+# Job 2 and Job 3 run two security scanners (Bandit and Semgrep).
+# If any job fails, the pull request shows a red cross.
+
+name: Review Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    name: Unit tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: pip install -r requirements.txt
+
+      - name: Run the tests
+        run: python -m pytest -v
+
+  bandit:
+    name: Security scan (Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: pip install bandit
+
+      - name: Scan the app folder
+        run: bandit -r app
+
+  semgrep:
+    name: Security scan (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Semgrep
+        run: pip install semgrep
+
+      - name: Scan the app folder
+        run: semgrep scan --config p/python --error --metrics=off app
